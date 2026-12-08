@@ -1,0 +1,8 @@
+{
+  "appId": "shop.proboostph.app",
+  "appName": "BoostPH",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
