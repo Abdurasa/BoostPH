@@ -3,165 +3,157 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BoostPH - SMM Boosting App</title>
+  <title>BoostPH - Social Media Growth Panel</title>
   <script src="https://jsdelivr.net"></script>
   <style>
-    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; padding: 16px; margin: 0; }
-    .container { max-width: 600px; margin: auto; }
-    .card { background: #1e293b; padding: 16px; border-radius: 12px; margin-bottom: 16px; }
-    select, input, button { width: 100%; padding: 12px; margin-top: 8px; border-radius: 8px; border: 1px solid #334155; box-sizing: border-box; font-size: 14px; }
-    select, input { background: #0f172a; color: white; }
-    button { background: #3b82f6; color: white; border: none; font-weight: bold; cursor: pointer; }
-    button:hover { background: #2563eb; }
-    .btn-admin { background: #475569; margin-bottom: 12px; }
-    .hidden { display: none; }
-    .price-tag { font-size: 18px; font-weight: bold; color: #38bdf8; margin-top: 10px; }
+    :root { --primary: #7c3aed; --primary-hover: #6d28d9; --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #64748b; --border: #e2e8f0; }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .hidden { display: none !important; }
+    
+    /* LANDING & AUTH */
+    .hero { min-height: 100vh; background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 50%, #ffffff 100%); display: flex; flex-direction: column; }
+    .navbar { display: flex; justify-content: space-between; align-items: center; padding: 16px 5%; background: rgba(255,255,255,0.85); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
+    .logo { font-size: 22px; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+    .hero-grid { max-width: 1100px; margin: auto; padding: 40px 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
+    @media (max-width: 768px) { .hero-grid { grid-template-columns: 1fr; } }
+    .hero-title { font-size: 42px; font-weight: 800; line-height: 1.15; margin: 12px 0; }
+    .hero-title span { color: var(--primary); }
+    .auth-card { background: white; padding: 28px; border-radius: 16px; box-shadow: 0 10px 30px rgba(124, 58, 237, 0.08); border: 1px solid var(--border); }
+    
+    /* FORM ELEMENTS */
+    input, select, textarea { width: 100%; padding: 12px 14px; margin: 6px 0 14px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; outline: none; background: white; }
+    input:focus, select:focus { border-color: var(--primary); }
+    .btn { background: var(--primary); color: white; border: none; padding: 12px 18px; border-radius: 10px; font-weight: 600; cursor: pointer; width: 100%; font-size: 14px; transition: 0.2s; }
+    .btn:hover { background: var(--primary-hover); }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 8px 12px; width: auto; font-size: 13px; }
+    .btn-success { background: #16a34a; }
+
+    /* DASHBOARD LAYOUT */
+    .app-layout { display: flex; min-height: 100vh; }
+    .sidebar { width: 250px; background: white; border-right: 1px solid var(--border); padding: 20px; display: flex; flex-direction: column; gap: 6px; }
+    @media (max-width: 768px) { .app-layout { flex-direction: column; } .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); } }
+    .nav-item { padding: 12px 14px; border-radius: 10px; cursor: pointer; font-weight: 500; color: var(--muted); display: flex; align-items: center; gap: 10px; }
+    .nav-item.active, .nav-item:hover { background: #f3e8ff; color: var(--primary); font-weight: 600; }
+    .main-content { flex: 1; padding: 24px; max-width: 1100px; overflow-x: auto; }
+
+    /* STATS & CARDS */
+    .banner { background: white; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 18px; font-size: 13px; font-weight: 600; color: var(--primary); }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .stat-card { background: white; padding: 18px; border-radius: 14px; border: 1px solid var(--border); }
+    .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+    .stat-val { font-size: 22px; font-weight: 800; margin-top: 6px; color: var(--text); }
+    .panel-card { background: white; padding: 22px; border-radius: 16px; border: 1px solid var(--border); margin-bottom: 20px; }
+    
+    /* PLATFORM PILLS */
+    .platforms { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .pill { padding: 8px 14px; border-radius: 20px; background: white; border: 1px solid var(--border); font-size: 13px; font-weight: 600; cursor: pointer; }
+    .pill.active { background: var(--primary); color: white; border-color: var(--primary); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border); }
   </style>
 </head>
 <body>
-<div class="container">
-  <h2>⚡ BoostPH Panel</h2>
-  <button class="btn-admin" onclick="toggleAdmin()">⚙️ Admin Panel</button>
 
-  <!-- ORDER FORM -->
-  <div id="user-panel" class="card">
-    <h3>New Boosting Order</h3>
-    <label>Select Service</label>
-    <select id="service-select" onchange="updateDetails()">
-      <option value="">Loading services from API...</option>
-    </select>
+  <!-- 1. LANDING PAGE + LOGIN / REGISTER -->
+  <div id="landing-page" class="hero">
+    <div class="navbar">
+      <div class="logo">⚡ <span class="dyn-site-name">BoostPH</span></div>
+      <div style="display:flex; gap:10px;">
+        <button class="btn btn-outline btn-sm" onclick="switchAuthMode('login')">Sign In</button>
+        <button class="btn btn-sm" onclick="switchAuthMode('register')">Sign Up</button>
+      </div>
+    </div>
 
-    <div id="service-info" style="font-size: 12px; color: #94a3b8; margin-top: 6px;"></div>
+    <div class="hero-grid">
+      <div>
+        <span style="background:#ede9fe; color:var(--primary); padding:6px 12px; border-radius:20px; font-size:12px; font-weight:700;">● Automated SMM Panel PH</span>
+        <h1 class="hero-title">Boost Your Social Media Growth <span>Instantly</span></h1>
+        <p style="color:var(--muted); line-height:1.6;">The fastest, most reliable SMM panel for resellers and individuals. Automated API services, GCash/Maya top-up support, and unbeatable prices.</p>
+      </div>
 
-    <label style="display:block; margin-top:12px;">Target Link (Post / Profile URL)</label>
-    <input type="url" id="order-link" placeholder="https://..." required>
-
-    <label style="display:block; margin-top:12px;">Quantity</label>
-    <input type="number" id="order-qty" placeholder="1000" oninput="calculateTotal()">
-
-    <div class="price-tag">Total Price: ₱<span id="total-price">0.00</span></div>
-    <button onclick="submitOrder()">Place Order</button>
-  </div>
-
-  <!-- ADMIN PANEL -->
-  <div id="admin-panel" class="card hidden">
-    <h3>🔐 Admin Control</h3>
-    <input type="password" id="admin-pass" placeholder="Admin Password">
-    <button onclick="unlockAdmin()">Login</button>
-
-    <div id="admin-tools" class="hidden" style="margin-top: 15px;">
-      <button onclick="syncServicesToSupabase()">🔄 Sync Provider Services to Supabase</button>
-      <p id="sync-status" style="font-size: 13px; color: #4ade80;"></p>
+      <div class="auth-card">
+        <h3 id="auth-title" style="margin-top:0;">Sign In to BoostPH</h3>
+        <label>Email Address</label>
+        <input type="email" id="auth-email" placeholder="you@example.com">
+        <label>Password</label>
+        <input type="password" id="auth-pass" placeholder="••••••••">
+        <button class="btn" id="auth-btn" onclick="handleAuth()">Sign In</button>
+        <p style="text-align:center; font-size:13px; color:var(--muted); margin-top:16px;">
+          <span id="auth-switch-text">Don't have an account?</span> 
+          <a href="#" style="color:var(--primary); font-weight:600;" onclick="toggleAuthMode()">Create Account</a>
+        </p>
+      </div>
     </div>
   </div>
-</div>
 
-<script>
-  const SUPABASE_URL = 'https://xqftugniwlddenwfgfbz.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable__Kq-rrx4YtoLeWeDcM1oKA_SW2Hdbtl';
-  const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  <!-- 2. DASHBOARD (USER + ADMIN) -->
+  <div id="dashboard-page" class="app-layout hidden">
+    <div class="sidebar">
+      <div class="logo" style="margin-bottom:16px;">⚡ <span class="dyn-site-name">BoostPH</span></div>
+      <div style="background:#f8fafc; padding:12px; border-radius:10px; margin-bottom:12px; border:1px solid var(--border);">
+        <div style="font-weight:700;" id="side-username">User</div>
+        <div style="font-size:12px; color:#16a34a;" id="side-role">● Active Member</div>
+        <div style="font-weight:800; color:var(--primary); margin-top:4px;">₱<span id="side-balance">0.00</span></div>
+      </div>
 
-  let servicesData = [];
-  let config = { exchange_rate_usd_to_php: 58, profit_multiplier: 1.5 };
+      <div class="nav-item active" onclick="showTab('new-order', this)">⚡ New Order</div>
+      <div class="nav-item" onclick="showTab('orders', this)">📦 Orders History</div>
+      <div class="nav-item" onclick="showTab('add-funds', this)">💳 Add Funds</div>
+      <div class="nav-item hidden" id="nav-admin" onclick="showTab('admin', this)" style="color:#dc2626;">🛡️ Admin Panel</div>
+      <div class="nav-item" onclick="logout()" style="margin-top:auto;">🚪 Logout</div>
+    </div>
 
-  async function init() {
-    try {
-      const res = await fetch('./config.json');
-      config = await res.json();
-    } catch (e) {}
+    <div class="main-content">
+      <div class="banner">📢 <span id="dyn-announcement">One of the Most Affordable SMM Services in the Market!</span></div>
 
-    // Kukunin ang services mula sa iyong proboostph-api Edge Function
-    const { data, error } = await supabaseClient.functions.invoke('proboostph-api', {
-      body: { action: 'services' }
-    });
+      <!-- TOP STATS -->
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">Username</div><div class="stat-val" id="stat-user">-</div></div>
+        <div class="stat-card"><div class="stat-label">My Balance</div><div class="stat-val" style="color:var(--primary);">₱<span id="stat-bal">0.00</span></div></div>
+        <div class="stat-card"><div class="stat-label">Total Orders</div><div class="stat-val" id="stat-orders">0</div></div>
+        <div class="stat-card"><div class="stat-label">Spent Balance</div><div class="stat-val">₱<span id="stat-spent">0.00</span></div></div>
+      </div>
 
-    const select = document.getElementById('service-select');
-    if (error || !Array.isArray(data)) {
-      select.innerHTML = '<option>Error loading API services. Check proboostph-api logs.</option>';
-      return;
-    }
+      <!-- TAB: NEW ORDER -->
+      <div id="tab-new-order">
+        <div class="platforms">
+          <div class="pill active" onclick="filterPlatform('ALL', this)">🌐 Everything</div>
+          <div class="pill" onclick="filterPlatform('Facebook', this)">📘 Facebook</div>
+          <div class="pill" onclick="filterPlatform('Instagram', this)">📸 Instagram</div>
+          <div class="pill" onclick="filterPlatform('TikTok', this)">🎵 TikTok</div>
+          <div class="pill" onclick="filterPlatform('YouTube', this)">▶️ YouTube</div>
+          <div class="pill" onclick="filterPlatform('Telegram', this)">✈️ Telegram</div>
+        </div>
 
-    servicesData = data;
-    select.innerHTML = data.map(srv => {
-      const ratePhp = (parseFloat(srv.rate) * config.exchange_rate_usd_to_php * config.profit_multiplier).toFixed(2);
-      return `<option value="${srv.service}" data-rate="${ratePhp}" data-min="${srv.min}" data-max="${srv.max}">
-        [${srv.service}] ${srv.name} - ₱${ratePhp} per 1k
-      </option>`;
-    }).join('');
-    updateDetails();
-  }
+        <div class="panel-card">
+          <h3 style="margin-top:0;">⚡ Place New Order</h3>
+          <label>Search Service</label>
+          <input type="text" id="search-service" placeholder="Type keyword (e.g. Followers, Likes, Views)..." oninput="renderServicesDropdown()">
 
-  function updateDetails() {
-    const select = document.getElementById('service-select');
-    const opt = select.options[select.selectedIndex];
-    if (!opt) return;
-    document.getElementById('service-info').innerText = `Min: ${opt.dataset.min} | Max: ${opt.dataset.max}`;
-    calculateTotal();
-  }
+          <label>Service</label>
+          <select id="service-select" onchange="updateServiceInfo()">
+            <option value="">Loading services from API...</option>
+          </select>
+          <div id="service-meta" style="font-size:12px; color:var(--muted); margin-bottom:12px;"></div>
 
-  function calculateTotal() {
-    const select = document.getElementById('service-select');
-    const opt = select.options[select.selectedIndex];
-    const qty = parseInt(document.getElementById('order-qty').value) || 0;
-    if (!opt || !opt.dataset.rate) return;
-    const total = (parseFloat(opt.dataset.rate) / 1000) * qty;
-    document.getElementById('total-price').innerText = total.toFixed(2);
-  }
+          <label>Link</label>
+          <input type="url" id="order-link" placeholder="https://...">
 
-  async function submitOrder() {
-    const service = document.getElementById('service-select').value;
-    const link = document.getElementById('order-link').value;
-    const quantity = document.getElementById('order-qty').value;
-    const charge_php = parseFloat(document.getElementById('total-price').innerText);
+          <label>Quantity</label>
+          <input type="number" id="order-qty" placeholder="1000" oninput="calculateCharge()">
 
-    if (!link || !quantity) return alert('Paki-kumpleto ang link at quantity.');
+          <label>Charge (PHP)</label>
+          <input type="text" id="order-charge" value="₱0.00" readonly style="font-weight:800; color:var(--primary); background:#f8fafc;">
 
-    // Magpapadala ng order sa iyong proboostph-api Edge Function
-    const { data, error } = await supabaseClient.functions.invoke('proboostph-api', {
-      body: { action: 'add', service, link, quantity }
-    });
+          <button class="btn" onclick="submitOrder()">🚀 Submit Order</button>
+        </div>
+      </div>
 
-    if (data && data.order) {
-      await supabaseClient.from('orders').insert([{ 
-        provider_order_id: String(data.order), 
-        service_id: service, 
-        link, 
-        quantity: parseInt(quantity),
-        charge_php 
-      }]);
-      alert('Order Placed! Order ID: ' + data.order);
-    } else {
-      alert('Order Failed: ' + JSON.stringify(data || error));
-    }
-  }
-
-  function toggleAdmin() {
-    document.getElementById('admin-panel').classList.toggle('hidden');
-  }
-
-  function unlockAdmin() {
-    if (document.getElementById('admin-pass').value === 'admin123') {
-      document.getElementById('admin-tools').classList.remove('hidden');
-    } else {
-      alert('Invalid Password');
-    }
-  }
-
-  async function syncServicesToSupabase() {
-    document.getElementById('sync-status').innerText = 'Syncing services...';
-    const formatted = servicesData.slice(0, 200).map(s => ({
-      service_id: String(s.service),
-      name: s.name,
-      category: s.category,
-      rate: parseFloat(s.rate),
-      min: parseInt(s.min),
-      max: parseInt(s.max)
-    }));
-    const { error } = await supabaseClient.from('services').upsert(formatted);
-    document.getElementById('sync-status').innerText = error ? 'Error: ' + error.message : 'Synced ' + formatted.length + ' services!';
-  }
-
-  init();
-</script>
-</body>
-</html>
+      <!-- TAB: ORDERS HISTORY -->
+      <div id="tab-orders" class="hidden">
+        <div class="panel-card">
+          <h3 style="margin-top:0;">📦 My Orders</h3>
+          <table>
+            <thead>
