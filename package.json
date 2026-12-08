@@ -1,0 +1,15 @@
+{
+  "name": "boostph",
+  "version": "1.0.0",
+  "scripts": {
+    "build": "echo 'Building web assets'"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/core": "^6.0.0",
+    "@supabase/supabase-js": "^2.39.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.0.0"
+  }
+}
