@@ -1,0 +1,8 @@
+{
+  "site_name": "ProBoostPH",
+  "domain": "proboostph.shop",
+  "services": [
+    { "id": 1, "name": "Followers Boost", "price": 50 },
+    { "id": 2, "name": "Likes Boost", "price": 20 }
+  ]
+}
