@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ProBoostPH - App & Admin</title>
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    body { font-family: sans-serif; padding: 20px; background: #f4f4f9; }
+    .card { background: white; padding: 15px; border-radius: 8px; margin-bottom: 15px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    button { background: #2563eb; color: white; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; }
+    input { padding: 8px; margin: 5px 0; width: 100%; box-sizing: border-box; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+  <h2>🚀 ProBoostPH (proboostph.shop)</h2>
+  <button onclick="toggleAdmin()">Switch User / Admin View</button>
+
+  <!-- USER VIEW -->
+  <div id="user-view" class="card">
+    <h3>Available Services</h3>
+    <div id="service-list">Loading services...</div>
+  </div>
+
+  <!-- ADMIN PANEL -->
+  <div id="admin-view" class="card hidden">
+    <h3>🔐 Admin Panel</h3>
+    <input type="password" id="admin-pass" placeholder="Enter Admin Password (default: admin123)">
+    <button onclick="loginAdmin()">Unlock Admin</button>
+
+    <div id="admin-controls" class="hidden">
+      <h4>Add New Service (Saves to Supabase)</h4>
+      <input type="text" id="srv-name" placeholder="Service Name">
+      <input type="number" id="srv-price" placeholder="Price (PHP)">
+      <button onclick="addService()">Save Service</button>
+    </div>
+  </div>
+
+  <script>
+    // 1. SUPABASE CONFIGURATION
+    const SUPABASE_URL = 'https://xqftugniwlddenwfgfbz.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable__Kq-rrx4YtoLeWeDcM1oKA_SW2Hdbtl';
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // 2. LOAD DATA (Supabase first, fallback to database.json)
+    async function loadServices() {
+      const listEl = document.getElementById('service-list');
+      try {
+        const { data, error } = await supabaseClient.from('services').select('*');
+        if (error || !data.length) throw new Error('Fallback to JSON');
+        renderServices(data);
+      } catch (e) {
+        const res = await fetch('./database.json');
+        const json = await res.json();
+        renderServices(json.services);
+      }
+    }
+
+    function renderServices(items) {
+      const listEl = document.getElementById('service-list');
+      listEl.innerHTML = items.map(item => 
+        `<p><strong>${item.name}</strong> - ₱${item.price}</p>`
+      ).join('');
+    }
+
+    // 3. ADMIN FUNCTIONS
+    function toggleAdmin() {
+      document.getElementById('admin-view').classList.toggle('hidden');
+    }
+
+    function loginAdmin() {
+      if (document.getElementById('admin-pass').value === 'admin123') {
+        document.getElementById('admin-controls').classList.remove('hidden');
+      } else {
+        alert('Wrong password!');
+      }
+    }
+
+    async function addService() {
+      const name = document.getElementById('srv-name').value;
+      const price = document.getElementById('srv-price').value;
+      const { error } = await supabaseClient.from('services').insert([{ name, price }]);
+      if (error) alert('Error: ' + error.message);
+      else {
+        alert('Service Added!');
+        loadServices();
+      }
+    }
+
+    loadServices();
+  </script>
+</body>
+</html>
