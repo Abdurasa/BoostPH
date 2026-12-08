@@ -3,93 +3,165 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ProBoostPH - App & Admin</title>
+  <title>BoostPH - SMM Boosting App</title>
   <script src="https://jsdelivr.net"></script>
   <style>
-    body { font-family: sans-serif; padding: 20px; background: #f4f4f9; }
-    .card { background: white; padding: 15px; border-radius: 8px; margin-bottom: 15px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-    button { background: #2563eb; color: white; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; }
-    input { padding: 8px; margin: 5px 0; width: 100%; box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; padding: 16px; margin: 0; }
+    .container { max-width: 600px; margin: auto; }
+    .card { background: #1e293b; padding: 16px; border-radius: 12px; margin-bottom: 16px; }
+    select, input, button { width: 100%; padding: 12px; margin-top: 8px; border-radius: 8px; border: 1px solid #334155; box-sizing: border-box; font-size: 14px; }
+    select, input { background: #0f172a; color: white; }
+    button { background: #3b82f6; color: white; border: none; font-weight: bold; cursor: pointer; }
+    button:hover { background: #2563eb; }
+    .btn-admin { background: #475569; margin-bottom: 12px; }
     .hidden { display: none; }
+    .price-tag { font-size: 18px; font-weight: bold; color: #38bdf8; margin-top: 10px; }
   </style>
 </head>
 <body>
+<div class="container">
+  <h2>⚡ BoostPH Panel</h2>
+  <button class="btn-admin" onclick="toggleAdmin()">⚙️ Admin Panel</button>
 
-  <h2>🚀 ProBoostPH (proboostph.shop)</h2>
-  <button onclick="toggleAdmin()">Switch User / Admin View</button>
+  <!-- ORDER FORM -->
+  <div id="user-panel" class="card">
+    <h3>New Boosting Order</h3>
+    <label>Select Service</label>
+    <select id="service-select" onchange="updateDetails()">
+      <option value="">Loading services from API...</option>
+    </select>
 
-  <!-- USER VIEW -->
-  <div id="user-view" class="card">
-    <h3>Available Services</h3>
-    <div id="service-list">Loading services...</div>
+    <div id="service-info" style="font-size: 12px; color: #94a3b8; margin-top: 6px;"></div>
+
+    <label style="display:block; margin-top:12px;">Target Link (Post / Profile URL)</label>
+    <input type="url" id="order-link" placeholder="https://..." required>
+
+    <label style="display:block; margin-top:12px;">Quantity</label>
+    <input type="number" id="order-qty" placeholder="1000" oninput="calculateTotal()">
+
+    <div class="price-tag">Total Price: ₱<span id="total-price">0.00</span></div>
+    <button onclick="submitOrder()">Place Order</button>
   </div>
 
   <!-- ADMIN PANEL -->
-  <div id="admin-view" class="card hidden">
-    <h3>🔐 Admin Panel</h3>
-    <input type="password" id="admin-pass" placeholder="Enter Admin Password (default: admin123)">
-    <button onclick="loginAdmin()">Unlock Admin</button>
+  <div id="admin-panel" class="card hidden">
+    <h3>🔐 Admin Control</h3>
+    <input type="password" id="admin-pass" placeholder="Admin Password">
+    <button onclick="unlockAdmin()">Login</button>
 
-    <div id="admin-controls" class="hidden">
-      <h4>Add New Service (Saves to Supabase)</h4>
-      <input type="text" id="srv-name" placeholder="Service Name">
-      <input type="number" id="srv-price" placeholder="Price (PHP)">
-      <button onclick="addService()">Save Service</button>
+    <div id="admin-tools" class="hidden" style="margin-top: 15px;">
+      <button onclick="syncServicesToSupabase()">🔄 Sync Provider Services to Supabase</button>
+      <p id="sync-status" style="font-size: 13px; color: #4ade80;"></p>
     </div>
   </div>
+</div>
 
-  <script>
-    // 1. SUPABASE CONFIGURATION
-    const SUPABASE_URL = 'https://xqftugniwlddenwfgfbz.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable__Kq-rrx4YtoLeWeDcM1oKA_SW2Hdbtl';
-    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+<script>
+  const SUPABASE_URL = 'https://xqftugniwlddenwfgfbz.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable__Kq-rrx4YtoLeWeDcM1oKA_SW2Hdbtl';
+  const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    // 2. LOAD DATA (Supabase first, fallback to database.json)
-    async function loadServices() {
-      const listEl = document.getElementById('service-list');
-      try {
-        const { data, error } = await supabaseClient.from('services').select('*');
-        if (error || !data.length) throw new Error('Fallback to JSON');
-        renderServices(data);
-      } catch (e) {
-        const res = await fetch('./database.json');
-        const json = await res.json();
-        renderServices(json.services);
-      }
+  let servicesData = [];
+  let config = { exchange_rate_usd_to_php: 58, profit_multiplier: 1.5 };
+
+  async function init() {
+    try {
+      const res = await fetch('./config.json');
+      config = await res.json();
+    } catch (e) {}
+
+    // Kukunin ang services mula sa iyong proboostph-api Edge Function
+    const { data, error } = await supabaseClient.functions.invoke('proboostph-api', {
+      body: { action: 'services' }
+    });
+
+    const select = document.getElementById('service-select');
+    if (error || !Array.isArray(data)) {
+      select.innerHTML = '<option>Error loading API services. Check proboostph-api logs.</option>';
+      return;
     }
 
-    function renderServices(items) {
-      const listEl = document.getElementById('service-list');
-      listEl.innerHTML = items.map(item => 
-        `<p><strong>${item.name}</strong> - ₱${item.price}</p>`
-      ).join('');
-    }
+    servicesData = data;
+    select.innerHTML = data.map(srv => {
+      const ratePhp = (parseFloat(srv.rate) * config.exchange_rate_usd_to_php * config.profit_multiplier).toFixed(2);
+      return `<option value="${srv.service}" data-rate="${ratePhp}" data-min="${srv.min}" data-max="${srv.max}">
+        [${srv.service}] ${srv.name} - ₱${ratePhp} per 1k
+      </option>`;
+    }).join('');
+    updateDetails();
+  }
 
-    // 3. ADMIN FUNCTIONS
-    function toggleAdmin() {
-      document.getElementById('admin-view').classList.toggle('hidden');
-    }
+  function updateDetails() {
+    const select = document.getElementById('service-select');
+    const opt = select.options[select.selectedIndex];
+    if (!opt) return;
+    document.getElementById('service-info').innerText = `Min: ${opt.dataset.min} | Max: ${opt.dataset.max}`;
+    calculateTotal();
+  }
 
-    function loginAdmin() {
-      if (document.getElementById('admin-pass').value === 'admin123') {
-        document.getElementById('admin-controls').classList.remove('hidden');
-      } else {
-        alert('Wrong password!');
-      }
-    }
+  function calculateTotal() {
+    const select = document.getElementById('service-select');
+    const opt = select.options[select.selectedIndex];
+    const qty = parseInt(document.getElementById('order-qty').value) || 0;
+    if (!opt || !opt.dataset.rate) return;
+    const total = (parseFloat(opt.dataset.rate) / 1000) * qty;
+    document.getElementById('total-price').innerText = total.toFixed(2);
+  }
 
-    async function addService() {
-      const name = document.getElementById('srv-name').value;
-      const price = document.getElementById('srv-price').value;
-      const { error } = await supabaseClient.from('services').insert([{ name, price }]);
-      if (error) alert('Error: ' + error.message);
-      else {
-        alert('Service Added!');
-        loadServices();
-      }
-    }
+  async function submitOrder() {
+    const service = document.getElementById('service-select').value;
+    const link = document.getElementById('order-link').value;
+    const quantity = document.getElementById('order-qty').value;
+    const charge_php = parseFloat(document.getElementById('total-price').innerText);
 
-    loadServices();
-  </script>
+    if (!link || !quantity) return alert('Paki-kumpleto ang link at quantity.');
+
+    // Magpapadala ng order sa iyong proboostph-api Edge Function
+    const { data, error } = await supabaseClient.functions.invoke('proboostph-api', {
+      body: { action: 'add', service, link, quantity }
+    });
+
+    if (data && data.order) {
+      await supabaseClient.from('orders').insert([{ 
+        provider_order_id: String(data.order), 
+        service_id: service, 
+        link, 
+        quantity: parseInt(quantity),
+        charge_php 
+      }]);
+      alert('Order Placed! Order ID: ' + data.order);
+    } else {
+      alert('Order Failed: ' + JSON.stringify(data || error));
+    }
+  }
+
+  function toggleAdmin() {
+    document.getElementById('admin-panel').classList.toggle('hidden');
+  }
+
+  function unlockAdmin() {
+    if (document.getElementById('admin-pass').value === 'admin123') {
+      document.getElementById('admin-tools').classList.remove('hidden');
+    } else {
+      alert('Invalid Password');
+    }
+  }
+
+  async function syncServicesToSupabase() {
+    document.getElementById('sync-status').innerText = 'Syncing services...';
+    const formatted = servicesData.slice(0, 200).map(s => ({
+      service_id: String(s.service),
+      name: s.name,
+      category: s.category,
+      rate: parseFloat(s.rate),
+      min: parseInt(s.min),
+      max: parseInt(s.max)
+    }));
+    const { error } = await supabaseClient.from('services').upsert(formatted);
+    document.getElementById('sync-status').innerText = error ? 'Error: ' + error.message : 'Synced ' + formatted.length + ' services!';
+  }
+
+  init();
+</script>
 </body>
 </html>
